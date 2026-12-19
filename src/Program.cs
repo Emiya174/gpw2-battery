@@ -798,7 +798,12 @@ namespace GPW2Battery
                 et.Interval = 30000;
                 et.Tick += delegate { et.Stop(); f.Close(); };
                 et.Start();
-                Application.Run(f);
+                f.Show();
+                for (int i = 0; i < 300; i++)
+                {
+                    Application.DoEvents();
+                    System.Threading.Thread.Sleep(100);
+                }
                 ni.Visible = false;
                 ni.Dispose();
                 et.Dispose();
