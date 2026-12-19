@@ -504,9 +504,12 @@ namespace GPW2Battery
             {
                 if (WindowState == FormWindowState.Minimized)
                 {
-                    // Leave the minimized window in the taskbar. The tray icon is
-                    // not reliably registered on Windows 11, so hiding here would
-                    // make the app impossible to find.
+                    Hide();
+                    if (!_trayHintShown && _tray != null)
+                    {
+                        _trayHintShown = true;
+                        try { _tray.ShowBalloonTip(2500, "GPW2 电量检测", "程序已最小化到托盘，双击托盘图标可重新打开。", ToolTipIcon.Info); } catch { }
+                    }
                 }
             };
             FormClosing += delegate
@@ -755,122 +758,11 @@ namespace GPW2Battery
         }
     }
 
-    internal static class TrayNative
-    {
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-        public struct NOTIFYICONDATA
-        {
-            public int cbSize;
-            public IntPtr hWnd;
-            public uint uID;
-            public uint uFlags;
-            public uint uCallbackMessage;
-            public IntPtr hIcon;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
-            public string szTip;
-            public uint dwState;
-            public uint dwStateMask;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
-            public string szInfo;
-            public uint uTimeoutOrVersion;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)]
-            public string szInfoTitle;
-            public uint dwInfoFlags;
-            public Guid guidItem;
-            public IntPtr hBalloonIcon;
-        }
-
-        [DllImport("shell32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        private static extern bool Shell_NotifyIconW(uint message, ref NOTIFYICONDATA data);
-
-        public static bool Add(IntPtr hwnd, IntPtr hicon, string tip)
-        {
-            NOTIFYICONDATA data = new NOTIFYICONDATA();
-            data.cbSize = Marshal.SizeOf(typeof(NOTIFYICONDATA));
-            data.hWnd = hwnd;
-            data.uID = 0x47505732;
-            data.uFlags = 0x1 | 0x2 | 0x4;
-            data.uCallbackMessage = 0x8123;
-            data.hIcon = hicon;
-            data.szTip = tip;
-            data.szInfo = "";
-            data.szInfoTitle = "";
-            return Shell_NotifyIconW(0, ref data);
-        }
-
-        public static bool AddPlain(IntPtr hwnd, IntPtr hicon, string tip)
-        {
-            NOTIFYICONDATA data = new NOTIFYICONDATA();
-            data.cbSize = Marshal.SizeOf(typeof(NOTIFYICONDATA));
-            data.hWnd = hwnd;
-            data.uID = 0x47505732;
-            data.uFlags = 0x2 | 0x4;
-            data.hIcon = hicon;
-            data.szTip = tip;
-            data.szInfo = "";
-            data.szInfoTitle = "";
-            return Shell_NotifyIconW(0, ref data);
-        }
-
-        public static bool Remove(IntPtr hwnd)
-        {
-            NOTIFYICONDATA data = new NOTIFYICONDATA();
-            data.cbSize = Marshal.SizeOf(typeof(NOTIFYICONDATA));
-            data.hWnd = hwnd;
-            data.uID = 0x47505732;
-            return Shell_NotifyIconW(2, ref data);
-        }
-    }
-
     internal static class Program
     {
         [STAThread]
         private static void Main(string[] args)
         {
-            if (args.Length > 0 && args[0] == "--tray-probe2")
-            {
-                Form f = new Form();
-                f.Text = "TrayProbeWin32";
-                f.StartPosition = FormStartPosition.CenterScreen;
-                f.Width = 300;
-                f.Height = 150;
-                f.Show();
-                bool ok = TrayNative.Add(f.Handle, SystemIcons.Information.Handle, "GPW2WIN32PROBE");
-                int err = Marshal.GetLastWin32Error();
-                bool ok2 = TrayNative.AddPlain(f.Handle, SystemIcons.Information.Handle, "GPW2WIN32PROBE");
-                int err2 = Marshal.GetLastWin32Error();
-                try { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "win32probe.log"), "first=" + ok + "; err=" + err + "; plain=" + ok2 + "; err2=" + err2 + "; size=" + Marshal.SizeOf(typeof(TrayNative.NOTIFYICONDATA)) + "; hwnd=" + f.Handle.ToInt64()); } catch { }
-                for (int i = 0; i < 300; i++)
-                {
-                    Application.DoEvents();
-                    System.Threading.Thread.Sleep(100);
-                }
-                TrayNative.Remove(f.Handle);
-                f.Close();
-                return;
-            }
-            if (args.Length > 0 && args[0] == "--tray-probe")
-            {
-                Form f = new Form();
-                f.Text = "TrayProbeCSharp2";
-                f.StartPosition = FormStartPosition.CenterScreen;
-                f.Width = 300;
-                f.Height = 150;
-                f.Show();
-                NotifyIcon ni = new NotifyIcon();
-                ni.Icon = SystemIcons.Information;
-                ni.Text = "GPW2CSPROBE2";
-                ni.Visible = true;
-                for (int i = 0; i < 300; i++)
-                {
-                    Application.DoEvents();
-                    System.Threading.Thread.Sleep(100);
-                }
-                ni.Visible = false;
-                ni.Dispose();
-                f.Close();
-                return;
-            }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new MainForm());
