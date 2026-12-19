@@ -782,6 +782,28 @@ namespace GPW2Battery
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            if (args.Length > 0 && args[0] == "--tray-probe")
+            {
+                Form f = new Form();
+                f.Text = "TrayProbeCSharp";
+                f.Width = 300;
+                f.Height = 150;
+                f.StartPosition = FormStartPosition.CenterScreen;
+                NotifyIcon ni = new NotifyIcon();
+                ni.Icon = SystemIcons.Information;
+                ni.Text = "GPW2CSPROBE";
+                ni.Visible = true;
+                f.Tag = ni;
+                System.Windows.Forms.Timer et = new System.Windows.Forms.Timer();
+                et.Interval = 30000;
+                et.Tick += delegate { et.Stop(); f.Close(); };
+                et.Start();
+                Application.Run(f);
+                ni.Visible = false;
+                ni.Dispose();
+                et.Dispose();
+                return;
+            }
             Application.Run(new MainForm());
         }
     }
