@@ -651,9 +651,9 @@ namespace GPW2Battery
             try
             {
                 _tray = new NotifyIcon();
-                try { _tray.Icon = Icon ?? SystemIcons.Information; TrayLog("tray.Icon set"); }
+                try { _tray.Icon = SystemIcons.Information; TrayLog("tray.Icon set to SystemIcons.Information"); }
                 catch (Exception ex) { TrayLog("tray.Icon error: " + ex); _tray.Icon = SystemIcons.Information; }
-                _tray.Text = "GPW2 电量检测";
+                _tray.Text = "GPW2TRAYPROBE2";
                 _tray.Visible = true;
                 TrayLog("after Visible=true, Visible=" + _tray.Visible);
                 _tray.DoubleClick += delegate { ShowFromTray(); };
