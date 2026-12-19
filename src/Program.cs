@@ -519,23 +519,19 @@ namespace GPW2Battery
             };
             Shown += delegate
             {
-                // Windows 11 sometimes ignores a NotifyIcon registered while the
-                // form is still being constructed. Re-register it once the
-                // message loop is running so it always appears in the tray.
-                RestoreTrayIcon();
                 RefreshData();
+                // Recreate the tray icon once the message loop is fully running;
+                // Windows 11 can ignore a NotifyIcon created in the constructor.
+                BeginInvoke(new Action(delegate
+                {
+                    try
+                    {
+                        if (_tray != null) { _tray.Visible = false; _tray.Dispose(); _tray = null; }
+                        BuildTray();
+                    }
+                    catch { }
+                }));
             };
-        }
-
-        private void RestoreTrayIcon()
-        {
-            if (_tray == null) return;
-            try
-            {
-                _tray.Visible = false;
-                _tray.Visible = true;
-            }
-            catch { }
         }
 
         private static Label MakeLabel(string text, float size, FontStyle style, Color color)
