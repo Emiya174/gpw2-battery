@@ -780,7 +780,7 @@ namespace GPW2Battery
             public IntPtr hBalloonIcon;
         }
 
-        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern bool Shell_NotifyIconW(uint message, ref NOTIFYICONDATA data);
 
         public static bool Add(IntPtr hwnd, IntPtr hicon, string tip)
@@ -791,6 +791,20 @@ namespace GPW2Battery
             data.uID = 0x47505732;
             data.uFlags = 0x1 | 0x2 | 0x4;
             data.uCallbackMessage = 0x8123;
+            data.hIcon = hicon;
+            data.szTip = tip;
+            data.szInfo = "";
+            data.szInfoTitle = "";
+            return Shell_NotifyIconW(0, ref data);
+        }
+
+        public static bool AddPlain(IntPtr hwnd, IntPtr hicon, string tip)
+        {
+            NOTIFYICONDATA data = new NOTIFYICONDATA();
+            data.cbSize = Marshal.SizeOf(typeof(NOTIFYICONDATA));
+            data.hWnd = hwnd;
+            data.uID = 0x47505732;
+            data.uFlags = 0x2 | 0x4;
             data.hIcon = hicon;
             data.szTip = tip;
             data.szInfo = "";
@@ -822,7 +836,10 @@ namespace GPW2Battery
                 f.Height = 150;
                 f.Show();
                 bool ok = TrayNative.Add(f.Handle, SystemIcons.Information.Handle, "GPW2WIN32PROBE");
-                try { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "win32probe.log"), ok.ToString()); } catch { }
+                int err = Marshal.GetLastWin32Error();
+                bool ok2 = TrayNative.AddPlain(f.Handle, SystemIcons.Information.Handle, "GPW2WIN32PROBE");
+                int err2 = Marshal.GetLastWin32Error();
+                try { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "win32probe.log"), "first=" + ok + "; err=" + err + "; plain=" + ok2 + "; err2=" + err2 + "; size=" + Marshal.SizeOf(typeof(TrayNative.NOTIFYICONDATA)) + "; hwnd=" + f.Handle.ToInt64()); } catch { }
                 for (int i = 0; i < 300; i++)
                 {
                     Application.DoEvents();
