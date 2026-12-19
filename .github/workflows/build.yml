@@ -1,0 +1,35 @@
+name: Build Windows executables
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build with .NET Framework csc
+        shell: powershell
+        run: .\build.ps1
+
+      - name: Show build outputs
+        shell: powershell
+        run: Get-Item .\GPW2Battery.exe, .\gpw2-battery-cli.exe | Format-Table Name, Length
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: gpw2-battery-windows
+          path: |
+            GPW2Battery.exe
+            gpw2-battery-cli.exe
+            README.md
+            screenshot.png
+          if-no-files-found: error
