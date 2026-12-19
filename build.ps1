@@ -14,6 +14,7 @@ $guiArgs += @('-target:winexe', '-main:GPW2Battery.Program')
 $guiArgs += ('-out:' + (Join-Path $root 'GPW2Battery.exe'))
 $guiArgs += @('-r:System.dll', '-r:System.Drawing.dll', '-r:System.Windows.Forms.dll')
 if (Test-Path (Join-Path $root 'app.ico')) { $guiArgs += ('-win32icon:' + (Join-Path $root 'app.ico')) }
+if (Test-Path (Join-Path $root 'src\app.manifest')) { $guiArgs += ('-win32manifest:' + (Join-Path $root 'src\app.manifest')) }
 $guiArgs += $sources
 
 Write-Host 'Compiling GPW2Battery.exe ...'
