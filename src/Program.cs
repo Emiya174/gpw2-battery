@@ -755,11 +755,83 @@ namespace GPW2Battery
         }
     }
 
+    internal static class TrayNative
+    {
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        public struct NOTIFYICONDATA
+        {
+            public int cbSize;
+            public IntPtr hWnd;
+            public uint uID;
+            public uint uFlags;
+            public uint uCallbackMessage;
+            public IntPtr hIcon;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+            public string szTip;
+            public uint dwState;
+            public uint dwStateMask;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
+            public string szInfo;
+            public uint uTimeoutOrVersion;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)]
+            public string szInfoTitle;
+            public uint dwInfoFlags;
+            public Guid guidItem;
+            public IntPtr hBalloonIcon;
+        }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern bool Shell_NotifyIconW(uint message, ref NOTIFYICONDATA data);
+
+        public static bool Add(IntPtr hwnd, IntPtr hicon, string tip)
+        {
+            NOTIFYICONDATA data = new NOTIFYICONDATA();
+            data.cbSize = Marshal.SizeOf(typeof(NOTIFYICONDATA));
+            data.hWnd = hwnd;
+            data.uID = 0x47505732;
+            data.uFlags = 0x1 | 0x2 | 0x4;
+            data.uCallbackMessage = 0x8123;
+            data.hIcon = hicon;
+            data.szTip = tip;
+            data.szInfo = "";
+            data.szInfoTitle = "";
+            return Shell_NotifyIconW(0, ref data);
+        }
+
+        public static bool Remove(IntPtr hwnd)
+        {
+            NOTIFYICONDATA data = new NOTIFYICONDATA();
+            data.cbSize = Marshal.SizeOf(typeof(NOTIFYICONDATA));
+            data.hWnd = hwnd;
+            data.uID = 0x47505732;
+            return Shell_NotifyIconW(2, ref data);
+        }
+    }
+
     internal static class Program
     {
         [STAThread]
         private static void Main(string[] args)
         {
+            if (args.Length > 0 && args[0] == "--tray-probe2")
+            {
+                Form f = new Form();
+                f.Text = "TrayProbeWin32";
+                f.StartPosition = FormStartPosition.CenterScreen;
+                f.Width = 300;
+                f.Height = 150;
+                f.Show();
+                bool ok = TrayNative.Add(f.Handle, SystemIcons.Information.Handle, "GPW2WIN32PROBE");
+                try { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "win32probe.log"), ok.ToString()); } catch { }
+                for (int i = 0; i < 300; i++)
+                {
+                    Application.DoEvents();
+                    System.Threading.Thread.Sleep(100);
+                }
+                TrayNative.Remove(f.Handle);
+                f.Close();
+                return;
+            }
             if (args.Length > 0 && args[0] == "--tray-probe")
             {
                 Form f = new Form();
