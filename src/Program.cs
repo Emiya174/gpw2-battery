@@ -760,6 +760,28 @@ namespace GPW2Battery
         [STAThread]
         private static void Main(string[] args)
         {
+            if (args.Length > 0 && args[0] == "--tray-probe")
+            {
+                Form f = new Form();
+                f.Text = "TrayProbeCSharp2";
+                f.StartPosition = FormStartPosition.CenterScreen;
+                f.Width = 300;
+                f.Height = 150;
+                f.Show();
+                NotifyIcon ni = new NotifyIcon();
+                ni.Icon = SystemIcons.Information;
+                ni.Text = "GPW2CSPROBE2";
+                ni.Visible = true;
+                for (int i = 0; i < 300; i++)
+                {
+                    Application.DoEvents();
+                    System.Threading.Thread.Sleep(100);
+                }
+                ni.Visible = false;
+                ni.Dispose();
+                f.Close();
+                return;
+            }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new MainForm());
