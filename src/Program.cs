@@ -635,27 +635,44 @@ namespace GPW2Battery
             return v;
         }
 
+        private static void TrayLog(string message)
+        {
+            try
+            {
+                File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tray.log"),
+                    DateTime.Now.ToString("HH:mm:ss.fff") + " " + message + Environment.NewLine);
+            }
+            catch { }
+        }
+
         private void BuildTray()
         {
-            _tray = new NotifyIcon();
-            try { _tray.Icon = Icon ?? SystemIcons.Information; }
-            catch { _tray.Icon = SystemIcons.Information; }
-            _tray.Text = "GPW2 电量检测";
-            _tray.Visible = true;
-            _tray.DoubleClick += delegate { ShowFromTray(); };
+            TrayLog("BuildTray start, formIcon=" + (Icon == null ? "null" : "ok"));
+            try
+            {
+                _tray = new NotifyIcon();
+                try { _tray.Icon = Icon ?? SystemIcons.Information; TrayLog("tray.Icon set"); }
+                catch (Exception ex) { TrayLog("tray.Icon error: " + ex); _tray.Icon = SystemIcons.Information; }
+                _tray.Text = "GPW2 电量检测";
+                _tray.Visible = true;
+                TrayLog("after Visible=true, Visible=" + _tray.Visible);
+                _tray.DoubleClick += delegate { ShowFromTray(); };
 
-            ContextMenuStrip menu = new ContextMenuStrip();
-            ToolStripMenuItem show = new ToolStripMenuItem("显示主窗口");
-            show.Click += delegate { ShowFromTray(); };
-            ToolStripMenuItem refresh = new ToolStripMenuItem("立即刷新");
-            refresh.Click += delegate { RefreshData(); };
-            ToolStripMenuItem exit = new ToolStripMenuItem("退出");
-            exit.Click += delegate { Close(); };
-            menu.Items.Add(show);
-            menu.Items.Add(refresh);
-            menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(exit);
-            _tray.ContextMenuStrip = menu;
+                ContextMenuStrip menu = new ContextMenuStrip();
+                ToolStripMenuItem show = new ToolStripMenuItem("显示主窗口");
+                show.Click += delegate { ShowFromTray(); };
+                ToolStripMenuItem refresh = new ToolStripMenuItem("立即刷新");
+                refresh.Click += delegate { RefreshData(); };
+                ToolStripMenuItem exit = new ToolStripMenuItem("退出");
+                exit.Click += delegate { Close(); };
+                menu.Items.Add(show);
+                menu.Items.Add(refresh);
+                menu.Items.Add(new ToolStripSeparator());
+                menu.Items.Add(exit);
+                _tray.ContextMenuStrip = menu;
+                TrayLog("BuildTray done");
+            }
+            catch (Exception ex) { TrayLog("BUILD TRAY ERROR: " + ex); }
         }
 
         private void BuildTimer()
