@@ -504,12 +504,9 @@ namespace GPW2Battery
             {
                 if (WindowState == FormWindowState.Minimized)
                 {
-                    Hide();
-                    if (!_trayHintShown && _tray != null)
-                    {
-                        _trayHintShown = true;
-                        try { _tray.ShowBalloonTip(2500, "GPW2 电量检测", "程序已最小化到托盘，双击托盘图标可重新打开。", ToolTipIcon.Info); } catch { }
-                    }
+                    // Leave the minimized window in the taskbar. The tray icon is
+                    // not reliably registered on Windows 11, so hiding here would
+                    // make the app impossible to find.
                 }
             };
             FormClosing += delegate
@@ -635,44 +632,27 @@ namespace GPW2Battery
             return v;
         }
 
-        private static void TrayLog(string message)
-        {
-            try
-            {
-                File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tray.log"),
-                    DateTime.Now.ToString("HH:mm:ss.fff") + " " + message + Environment.NewLine);
-            }
-            catch { }
-        }
-
         private void BuildTray()
         {
-            TrayLog("BuildTray start, formIcon=" + (Icon == null ? "null" : "ok"));
-            try
-            {
-                _tray = new NotifyIcon();
-                try { _tray.Icon = SystemIcons.Information; TrayLog("tray.Icon set to SystemIcons.Information"); }
-                catch (Exception ex) { TrayLog("tray.Icon error: " + ex); _tray.Icon = SystemIcons.Information; }
-                _tray.Text = "GPW2TRAYPROBE2";
-                _tray.Visible = true;
-                TrayLog("after Visible=true, Visible=" + _tray.Visible);
-                _tray.DoubleClick += delegate { ShowFromTray(); };
+            _tray = new NotifyIcon();
+            try { _tray.Icon = Icon ?? SystemIcons.Information; }
+            catch { _tray.Icon = SystemIcons.Information; }
+            _tray.Text = "GPW2 电量检测";
+            _tray.Visible = true;
+            _tray.DoubleClick += delegate { ShowFromTray(); };
 
-                ContextMenuStrip menu = new ContextMenuStrip();
-                ToolStripMenuItem show = new ToolStripMenuItem("显示主窗口");
-                show.Click += delegate { ShowFromTray(); };
-                ToolStripMenuItem refresh = new ToolStripMenuItem("立即刷新");
-                refresh.Click += delegate { RefreshData(); };
-                ToolStripMenuItem exit = new ToolStripMenuItem("退出");
-                exit.Click += delegate { Close(); };
-                menu.Items.Add(show);
-                menu.Items.Add(refresh);
-                menu.Items.Add(new ToolStripSeparator());
-                menu.Items.Add(exit);
-                _tray.ContextMenuStrip = menu;
-                TrayLog("BuildTray done");
-            }
-            catch (Exception ex) { TrayLog("BUILD TRAY ERROR: " + ex); }
+            ContextMenuStrip menu = new ContextMenuStrip();
+            ToolStripMenuItem show = new ToolStripMenuItem("显示主窗口");
+            show.Click += delegate { ShowFromTray(); };
+            ToolStripMenuItem refresh = new ToolStripMenuItem("立即刷新");
+            refresh.Click += delegate { RefreshData(); };
+            ToolStripMenuItem exit = new ToolStripMenuItem("退出");
+            exit.Click += delegate { Close(); };
+            menu.Items.Add(show);
+            menu.Items.Add(refresh);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(exit);
+            _tray.ContextMenuStrip = menu;
         }
 
         private void BuildTimer()
@@ -782,33 +762,6 @@ namespace GPW2Battery
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            if (args.Length > 0 && args[0] == "--tray-probe")
-            {
-                Form f = new Form();
-                f.Text = "TrayProbeCSharp";
-                f.Width = 300;
-                f.Height = 150;
-                f.StartPosition = FormStartPosition.CenterScreen;
-                NotifyIcon ni = new NotifyIcon();
-                ni.Icon = SystemIcons.Information;
-                ni.Text = "GPW2CSPROBE";
-                ni.Visible = true;
-                f.Tag = ni;
-                System.Windows.Forms.Timer et = new System.Windows.Forms.Timer();
-                et.Interval = 30000;
-                et.Tick += delegate { et.Stop(); f.Close(); };
-                et.Start();
-                f.Show();
-                for (int i = 0; i < 300; i++)
-                {
-                    Application.DoEvents();
-                    System.Threading.Thread.Sleep(100);
-                }
-                ni.Visible = false;
-                ni.Dispose();
-                et.Dispose();
-                return;
-            }
             Application.Run(new MainForm());
         }
     }
